@@ -29,7 +29,7 @@ test('activity totals filter by goal, period, and start date',()=>{
 test('daily status moves from not due to on track, behind, and reset',()=>{
   const g={...goal,target:2};
   assert.equal(goalProgress(g,[],'2027-01-01','2027-01-07','2027-01-01').status,'not_due');
-  assert.equal(goalProgress(g,[activity('2027-01-01')],'2027-01-01','2027-01-07','2027-01-01').status,'on_track');
+  assert.equal(goalProgress(g,[activity('2027-01-01'),activity('2027-01-01',1,'habit')],'2027-01-01','2027-01-07','2027-01-01').status,'on_track');
   assert.equal(goalProgress(g,[activity('2027-01-01')],'2027-01-01','2027-01-07','2027-01-03').status,'behind');
   assert.equal(goalProgress(g,[],'2027-01-01','2027-01-07','2027-01-03').status,'reset');
 });
