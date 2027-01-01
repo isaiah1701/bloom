@@ -1,0 +1,11 @@
+services:
+  ai:
+    build: ./backend
+    env_file: ./backend/.env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - bloom-quota:/app/data
+    restart: unless-stopped
+volumes:
+  bloom-quota:

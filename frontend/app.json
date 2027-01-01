@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Bloom",
+    "slug": "bloom-personal-growth",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bloom.personalplanner"
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false,
+      "package": "com.bloom.personalplanner"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "bloom"
+  }
+}

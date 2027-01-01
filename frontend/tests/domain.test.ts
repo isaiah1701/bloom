@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dateKey,range,localDate,datesBetween,isDateKey} from '../src/domain/dates.ts';
+import {initialState} from '../src/domain/seed.ts';
+import {activeCategories,activeGoals,activityAmount,goalProgress,dailyStreak,milestones,yearlyTarget} from '../src/domain/progress.ts';
+import {prayerTimes} from '../src/domain/prayers.ts';
+import type {Activity,Goal} from '../src/domain/models.ts';
+const g:Goal={id:'run',categoryId:'fitness',name:'Running',frequency:'Weekly',target:2,unit:'runs',start:'2026-12-01',icon:'walk-outline'};
+const log=(date:string,amount=1,goalId='run'):Activity=>({id:date+goalId,goalId,date,amount});
+test('weekly view spans Monday through Sunday across the new year',()=>assert.deepEqual(range('Week',localDate('2027-01-01')),['2026-12-28','2027-01-03']));
+test('month target handles February and leap year',()=>assert.deepEqual(range('Month',localDate('2028-02-10')),['2028-02-01','2028-02-29']));
+test('ISO date keys round trip, reject invalid calendar dates',()=>{assert.equal(dateKey(localDate('2027-01-01')),'2027-01-01');assert.equal(isDateKey('2027-02-29'),false);});
+test('daily log dates cross month boundary',()=>assert.equal(datesBetween('2026-12-30','2027-01-03').length,5));
+test('weekly goal is on track with one run on Friday and needs a reset at deadline',()=>{
+  const entries=[log('2026-12-31')];assert.equal(goalProgress(g,entries,'2026-12-28','2027-01-03','2027-01-01').status,'on_track');
+  assert.equal(goalProgress(g,entries,'2026-12-28','2027-01-03','2027-01-03').status,'behind');
+});
+test('early-week discrete target is not due',()=>assert.equal(goalProgress(g,[],'2026-12-28','2027-01-03','2026-12-28').status,'not_due'));
+test('monthly savings is prorated by actual days and distinguishes contributions',()=>{const s={...g,frequency:'Monthly' as const,target:500,unit:'£'};const p=goalProgress(s,[log('2027-01-10',250)],'2027-01-01','2027-01-31','2027-01-15');assert.equal(p.target,500);assert.equal(p.actual,250);assert.equal(p.status,'on_track');});
+test('discrete monthly goal is not due on first day',()=>assert.equal(goalProgress({...g,target:1,frequency:'Monthly',unit:'books'},[],'2027-01-01','2027-01-31','2027-01-01').status,'not_due'));
+test('future start dates do not count toward target',()=>assert.equal(goalProgress({...g,start:'2027-02-01'},[],'2027-01-01','2027-01-31','2027-01-01').status,'not_due'));
+test('one-off goal includes activity before its due date',()=>{const once={...g,frequency:'Once' as const,target:5,start:'2026-12-01',due:'2027-01-10'};assert.equal(goalProgress(once,[log('2026-12-25',5)],'2027-01-01','2027-01-31','2027-01-01').status,'on_track');});
+test('daily streak ignores missing today but stops at missed earlier day',()=>{const daily={...g,frequency:'Daily' as const,target:1};assert.equal(dailyStreak(daily,[log('2026-12-29'),log('2026-12-30'),log('2026-12-31')],'2027-01-01'),3);});
+test('goal milestones and yearly forecast use cadence',()=>{assert.equal(yearlyTarget(g),104);assert.equal(milestones(g).find(m=>m.label==='Four weeks')?.target,8);});
+test('general mode hides faith without deleting data',()=>{const s=initialState(localDate('2027-01-01'));s.preferences.mode='general';assert.ok(!activeCategories(s).some(c=>c.id==='faith'));assert.ok(!activeGoals(s).some(g=>g.categoryId==='faith'));assert.ok(s.goals.some(g=>g.id==='quran'));});
+test('archiving a category preserves activity',()=>{const s=initialState(localDate('2027-01-01'));s.categories.find(c=>c.id==='fitness')!.archived=true;assert.ok(!activeGoals(s).some(g=>g.categoryId==='fitness'));assert.ok(s.activities.some(a=>a.goalId==='run'));});
+test('prayer engine returns five ordered times for London winter',()=>{const t=prayerTimes('2027-01-01',{city:'London',asr:1,method:'MWL'});assert.deepEqual(t.map(x=>x.name),['Fajr','Dhuhr','Asr','Maghrib','Isha']);assert.ok(t.every(x=>/^\d\d:\d\d$/.test(x.time)));assert.ok(t[0].time<t[1].time&&t[3].time<t[4].time);});
